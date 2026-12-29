@@ -296,6 +296,49 @@ def test_failed_apify_items_are_dropped():
     assert ok["success"] is True and ok["data"]["employees_count"] == 12
 
 
+LINKEDIN_COMPANY = {"result_type": "company", "name": "Northwind", "employeesInLinkedin": 340,
+                    "companySize": "201-500 employees", "headquarters": "Austin, Texas",
+                    "founded": "1998", "industries": ["Software Development"],
+                    "specialties": ["CRM"]}
+
+
+def test_linkedin_company_row_fills_every_declared_field():
+    blob = pp.parse_apify_linkedin([LINKEDIN_COMPANY], "https://www.linkedin.com/company/northwind")
+    assert blob["success"] is True
+    assert blob["data"] == {
+        "employees_count": 340, "employees_range": "201-500 employees",
+        "headquarters": "Austin, Texas", "founded": "1998", "industry": "Software Development",
+        "specialties": ["CRM"], "linkedin_url": "https://www.linkedin.com/company/northwind"}
+    assert set(pp.FIELD_TYPES["apify_linkedin"]) <= set(blob["data"])
+
+
+def test_linkedin_error_row_is_unknown_not_an_empty_company():
+    error = {"result_type": "error", "error_type": "CollectionError", "error_message": "not found"}
+    blob = pp.parse_apify_linkedin([error])
+    assert blob["success"] is False
+    sig = {"observability_source": "apify_linkedin", "queryable_field": "employees_count"}
+    assert sp.signal_state(sig, {"signal_panel": {"apify_linkedin": blob}}) == "unknown"
+    ok = pp.parse_apify_linkedin([error, LINKEDIN_COMPANY])
+    assert ok["success"] is True and ok["data"]["employees_count"] == 340
+
+
+def test_linkedin_request_sends_the_company_url_as_a_list(monkeypatch):
+    import enrich_panel as ep
+    from types import SimpleNamespace as NS
+    sent = {}
+
+    def post(url, **kwargs):
+        sent.update(url=url, **kwargs)
+        return NS(raise_for_status=lambda: None, json=lambda: [LINKEDIN_COMPANY])
+
+    monkeypatch.setattr(ep, "APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(ep.requests, "post", post)
+    blob = ep.apify_linkedin_company("https://www.linkedin.com/company/northwind")
+    assert blob["success"] is True and blob["data"]["employees_count"] == 340
+    assert "/acts/johnvc~linkedin-company-api/" in sent["url"]
+    assert sent["json"] == {"companyUrls": ["https://www.linkedin.com/company/northwind"]}
+
+
 def test_observed_empty_lists_are_still_observed():
     assert pp.parse_firecrawl_map({"links": []})["success"] is True
     assert pp.parse_own_news({"status": "OK", "data": []})["success"] is True

@@ -53,7 +53,7 @@ Cost: $0.002/query.
 
 | Signal | Actor | Output |
 |--------|-------|--------|
-| LinkedIn employee count | `anchor/linkedin-company-detail` | `employeesCount`, `employeesAtRange` |
+| LinkedIn employee count | `johnvc/linkedin-company-api` | `employeesInLinkedin`, `companySize` |
 | LinkedIn employee role mix | `curious_coder/linkedin-company-employees` | array of profiles with titles |
 | Recent leadership hire | same | filter by tenure < 6 mo |
 | G2 review velocity | `omkar-cloud/g2-product-scraper` | review timestamps |

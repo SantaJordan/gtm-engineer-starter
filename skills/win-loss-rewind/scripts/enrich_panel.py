@@ -99,7 +99,7 @@ COST_PER_CALL = {
     "firecrawl_scrape": 0.002,     # single-URL scrape
     "exa_search": 0.005,           # neural search w/ 3 results
     "openweb_ninja": 0.002,        # per references/signal-source-catalog.md
-    "apify_linkedin": 0.012,       # anchor/linkedin-company-detail
+    "apify_linkedin": 0.0001,      # johnvc/linkedin-company-api
     "openweb_ninja_news": 0.002,   # /news-search/search ~$0.002/req (per SKILL.md)
     "openweb_ninja_domain_search": 0.005,  # /realtime-web-search/search-light $0.005/q (Pay As You Go)
 }
@@ -268,9 +268,9 @@ def apify_linkedin_company(linkedin_url: str, timeout: int = 120) -> dict:
                 "error": "customer has no linkedin_url"}
     try:
         r = requests.post(
-            f"https://api.apify.com/v2/acts/anchor~linkedin-company-detail/run-sync-get-dataset-items",
+            "https://api.apify.com/v2/acts/johnvc~linkedin-company-api/run-sync-get-dataset-items",
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {APIFY_TOKEN}"},
-            json={"linkedinUrl": linkedin_url},
+            json={"companyUrls": [linkedin_url]},
             timeout=timeout,
         )
         r.raise_for_status()

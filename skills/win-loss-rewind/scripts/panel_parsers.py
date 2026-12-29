@@ -284,16 +284,22 @@ def parse_apify_linkedin(items: list, linkedin_url: str = "") -> dict:
         return _fail("apify_linkedin", err)
     if not items:
         return _fail("apify_linkedin", "actor returned an empty dataset")
-    valid = [it for it in items if not _record_failed(it)]
+    # johnvc/linkedin-company-api reports a failed lookup as a row with
+    # result_type "error", which failure_reason() does not know about.
+    valid = [it for it in items
+             if not _record_failed(it) and it.get("result_type") != "error"]
     if not valid:
         return _fail("apify_linkedin", "every item in the actor's dataset failed")
     item = valid[0]
     return _ok("apify_linkedin", {
-        "employees_count": item.get("employeesCount") or item.get("employees_count"),
-        "employees_range": item.get("employeesAtRange") or item.get("employees_in_linkedin"),
+        "employees_count": (item.get("employeesInLinkedin") or item.get("employeesCount")
+                            or item.get("employees_count")),
+        "employees_range": (item.get("companySize") or item.get("employeesAtRange")
+                            or item.get("employees_in_linkedin")),
         "headquarters": item.get("headquarters"),
         "founded": item.get("foundedOn") or item.get("founded"),
-        "industry": item.get("industry"), "specialties": item.get("specialties"),
+        "industry": item.get("industry") or ", ".join(item.get("industries") or []) or None,
+        "specialties": item.get("specialties"),
         "linkedin_url": linkedin_url})
 
 
